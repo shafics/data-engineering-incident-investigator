@@ -1,0 +1,109 @@
+{
+  "version": 1,
+  "files": [
+    {
+      "name": "payments.csv",
+      "env": "sandbox",
+      "at": "2026-06-16T00:00:00Z",
+      "text": "payment_id,event_date,status,channel_id,amount_cents\na,2026-06-15,settled,web,38000000\nb,2026-06-15,settled,app,26000000\nc,2026-06-15,settled,app,18000000\nd,2026-06-15,settled,,12000000\ne,2026-06-15,settled,partner,6000000\nf,2026-06-15,reversed,web,4500000\ng,2026-06-14,settled,web,9900000"
+    },
+    {
+      "name": "channels.csv",
+      "env": "sandbox",
+      "at": "2026-06-16T00:00:00Z",
+      "text": "channel_id,label\nweb,Web\napp,App"
+    },
+    {
+      "name": "contract.json",
+      "env": "sandbox",
+      "at": "2026-06-16T00:00:00Z",
+      "text": "{\n  \"definition\": \"Every settled payment exactly once, including unknown channels\",\n  \"grain\": \"payment_id\",\n  \"date\": \"2026-06-15\",\n  \"timezone\": \"UTC\",\n  \"snapshot\": \"day15\"\n}"
+    },
+    {
+      "name": "previous.sql",
+      "env": "sandbox",
+      "at": "2026-06-16T00:01:00Z",
+      "text": "SELECT SUM(p.amount_cents) FROM payments p LEFT JOIN channels c ON p.channel_id = c.channel_id WHERE p.event_date = '2026-06-15' AND p.status = 'settled'"
+    },
+    {
+      "name": "current.sql",
+      "env": "sandbox",
+      "at": "2026-06-16T00:02:00Z",
+      "text": "SELECT SUM(p.amount_cents) FROM payments p INNER JOIN channels c ON p.channel_id = c.channel_id WHERE p.event_date = '2026-06-15' AND p.status = 'settled'"
+    },
+    {
+      "name": "deploy.json",
+      "env": "sandbox",
+      "at": "2026-06-16T00:03:00Z",
+      "text": "{\n  \"commit\": \"f37a\",\n  \"sql\": \"SELECT SUM(p.amount_cents) FROM payments p INNER JOIN channels c ON p.channel_id = c.channel_id WHERE p.event_date = '2026-06-15' AND p.status = 'settled'\",\n  \"snapshot\": \"day15\",\n  \"asset\": \"revenue\"\n}"
+    },
+    {
+      "name": "spark.json",
+      "env": "sandbox",
+      "at": "2026-06-16T00:04:00Z",
+      "text": "{\n  \"stageId\": 13,\n  \"attemptId\": 1,\n  \"status\": \"COMPLETE\",\n  \"name\": \"archive\",\n  \"numFailedTasks\": 1,\n  \"numCompleteTasks\": 9\n}"
+    },
+    {
+      "name": "airflow.json",
+      "env": "sandbox",
+      "at": "2026-06-16T00:05:00Z",
+      "text": "{\n  \"dag_id\": \"daily\",\n  \"run_id\": \"day15\",\n  \"task_id\": \"transform\",\n  \"try_number\": 1,\n  \"state\": \"success\",\n  \"logical_date\": \"2026-06-15T00:00:00Z\"\n}"
+    },
+    {
+      "name": "manifest.json",
+      "env": "sandbox",
+      "at": "2026-06-16T00:06:00Z",
+      "text": "{\n  \"metadata\": {\n    \"dbt_schema_version\": \"https://schemas.getdbt.com/dbt/manifest/v12.json\",\n    \"invocation_id\": \"d15\"\n  },\n  \"nodes\": {\n    \"model.local.revenue\": {\n      \"resource_type\": \"model\",\n      \"depends_on\": {\n        \"nodes\": [\n          \"source.local.payments\",\n          \"source.local.channels\"\n        ]\n      },\n      \"compiled_code\": \"SELECT SUM(p.amount_cents) FROM payments p INNER JOIN channels c ON p.channel_id = c.channel_id WHERE p.event_date = '2026-06-15' AND p.status = 'settled'\"\n    }\n  }\n}"
+    },
+    {
+      "name": "trino.json",
+      "env": "sandbox",
+      "at": "2026-06-16T00:07:00Z",
+      "text": "{\n  \"queryId\": \"q_15\",\n  \"query\": \"SELECT SUM(p.amount_cents) FROM payments p INNER JOIN channels c ON p.channel_id = c.channel_id WHERE p.event_date = '2026-06-15' AND p.status = 'settled'\",\n  \"state\": \"FINISHED\",\n  \"queryStats\": {\n    \"peakUserMemoryReservation\": \"1MB\",\n    \"processedInputDataSize\": \"1kB\"\n  },\n  \"commit\": \"f37a\",\n  \"snapshot\": \"day15\"\n}"
+    },
+    {
+      "name": "run_results.json",
+      "env": "sandbox",
+      "at": "2026-06-16T00:08:00Z",
+      "text": "{\n  \"metadata\": {\n    \"dbt_schema_version\": \"https://schemas.getdbt.com/dbt/run-results/v6.json\",\n    \"invocation_id\": \"d15\"\n  },\n  \"results\": [\n    {\n      \"unique_id\": \"model.local.revenue\",\n      \"status\": \"success\",\n      \"execution_time\": 15\n    }\n  ]\n}"
+    },
+    {
+      "name": "dashboard.json",
+      "env": "sandbox",
+      "at": "2026-06-16T00:10:00Z",
+      "text": "{\n  \"metricQuery\": {\n    \"exploreName\": \"model.local.revenue\",\n    \"metrics\": [\n      \"settled\"\n    ]\n  },\n  \"snapshot\": \"day15\",\n  \"observed\": \"82000000\",\n  \"unit\": \"USD cents\",\n  \"control\": {\n    \"name\": \"orders\",\n    \"reported\": 7,\n    \"reference\": 7\n  }\n}"
+    }
+  ],
+  "plan": {
+    "facts": "payments.csv",
+    "dimension": "channels.csv",
+    "id": "payment_id",
+    "measure": "amount_cents",
+    "key": "channel_id",
+    "lookup": "channel_id",
+    "scope": "full",
+    "unit": "USD cents",
+    "before": "left",
+    "after": "inner",
+    "contract": true,
+    "filters": [
+      {
+        "column": "event_date",
+        "op": "=",
+        "value": "2026-06-15"
+      },
+      {
+        "column": "status",
+        "op": "=",
+        "value": "settled"
+      }
+    ],
+    "binding": {
+      "deployment": "deploy.json",
+      "query": "trino.json",
+      "sql": "current.sql",
+      "previous": "previous.sql",
+      "contract": "contract.json"
+    }
+  }
+}

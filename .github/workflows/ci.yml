@@ -1,0 +1,38 @@
+name: Verify
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npm run check && npm run build && npm test && npm run benchmark && npm run verify
+      - run: npx playwright install --with-deps chromium firefox webkit
+      - run: npm run test:e2e
+  release:
+    needs: check
+    if: github.event_name == 'push' && github.repository == 'shafics/data-engineering-incident-investigator' && github.ref == 'refs/heads/main' && github.event.head_commit.message == 'Release Incident Investigator v1.0.0'
+    permissions:
+      contents: write
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+      - run: npm ci && npm run build && npm test && npm run benchmark && npm run verify
+      - name: Publish the tested commit and files
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create v1.0.0 release/* --target "$GITHUB_SHA" --title "Incident Investigator v1.0.0" --notes-file CHANGELOG.md

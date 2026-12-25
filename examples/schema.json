@@ -1,0 +1,225 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "version": {
+      "type": "number",
+      "const": 1
+    },
+    "files": {
+      "maxItems": 32,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 3000000
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+          },
+          "env": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "name",
+          "text"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "plan": {
+      "type": "object",
+      "properties": {
+        "facts": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "dimension": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "priorFacts": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "priorDimension": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z_][\\w.]*$"
+        },
+        "measure": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z_][\\w.]*$"
+        },
+        "key": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z_][\\w.]*$"
+        },
+        "lookup": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z_][\\w.]*$"
+        },
+        "group": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z_][\\w.]*$"
+        },
+        "unit": {
+          "type": "string",
+          "enum": [
+            "USD cents",
+            "units"
+          ]
+        },
+        "scope": {
+          "type": "string",
+          "enum": [
+            "sample",
+            "full"
+          ]
+        },
+        "filters": {
+          "maxItems": 10,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "column": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128,
+                "pattern": "^[a-zA-Z_][\\w.]*$"
+              },
+              "op": {
+                "type": "string",
+                "enum": [
+                  "=",
+                  ">=",
+                  "<"
+                ]
+              },
+              "value": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              }
+            },
+            "required": [
+              "column",
+              "op",
+              "value"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "before": {
+          "type": "string",
+          "enum": [
+            "left",
+            "inner"
+          ]
+        },
+        "after": {
+          "type": "string",
+          "enum": [
+            "left",
+            "inner"
+          ]
+        },
+        "observed": {
+          "type": "string",
+          "pattern": "^-?\\d{1,35}$"
+        },
+        "contract": {
+          "type": "boolean"
+        },
+        "binding": {
+          "type": "object",
+          "properties": {
+            "deployment": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "query": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "sql": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "previous": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "contract": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          },
+          "required": [
+            "deployment",
+            "query",
+            "sql",
+            "previous",
+            "contract"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "facts",
+        "dimension",
+        "id",
+        "measure",
+        "key",
+        "lookup",
+        "unit",
+        "scope",
+        "filters",
+        "before",
+        "after",
+        "contract"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "version",
+    "files"
+  ],
+  "additionalProperties": false
+}
