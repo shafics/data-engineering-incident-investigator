@@ -1,9 +1,14 @@
-## Incident Investigator v1.0.0
+## Incident Investigator v1.1.0
 
-[Investigate the fictional 18% discrepancy](https://depthfirst.dev/skills/incidents#demo) or run the included case offline. Explore eight scenarios, compare two joins, inspect evidence, prepare a handoff and test recovery.
+[Connect live sources](https://depthfirst.dev/skills/incidents#connect) · [Setup guide](https://github.com/shafics/data-engineering-incident-investigator/blob/v1.1.0/docs/integrations.md)
 
-- Download incident-offline.zip for the local website, incident-cli.zip for Node 24 or incident-skill.zip for a local agent client.
-- Compare the download with SHA256SUMS.txt before extracting. See the README for setup. example.json and schema.json are standalone inputs for building cases.
-- Scope is bounded file analysis and mapped replay. Input completeness and deployment authenticity need owner verification. No production connections, database updates or automated messages.
+- Read a GitHub commit, inspect SQL join and predicate changes and check its SHA against a dbt Cloud run where available.
+- Use dbt Core artifacts from an approved target directory or collect a completed Cloud run. Refuse mixed artifact invocations.
+- Read Airflow DAG run task instances with optional diagnostics from up to five failed attempts.
+- Refresh a snapshot after a fix. Retain the last snapshot with a warning if the refresh fails.
 
-See the repository's privacy notes and synthetic benchmark before using internal data.
+For private connections extract incident-cli.zip and use Node 24 to run `node incident.cjs serve`. Keep the printed session link private. The CLI, agent skill and browser app support the original file workflows. Compare your download with SHA256SUMS.txt before extraction.
+
+Validation used public GitHub, local dbt Core with DuckDB and a local Airflow 3 server. Authenticated private GitHub, dbt Cloud and the legacy Airflow API used simulated responses. No customer environments were accessed.
+
+[Previous release](https://github.com/shafics/data-engineering-incident-investigator/releases/tag/v1.0.0)

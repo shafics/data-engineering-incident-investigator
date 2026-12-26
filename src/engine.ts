@@ -142,7 +142,13 @@ export async function analyze(input: unknown, cutoff?: string) {
     sourceRef = new Map<string, string>();
   const tries = new Map<
     string,
-    { attempt: number; state: string; ref: string; message: string }[]
+    {
+      attempt: number;
+      state: string;
+      ref: string;
+      diagnostic?: Code;
+      message: string;
+    }[]
   >();
   const sqlVersions: string[] = [];
   const recognized = new Set<string>();
@@ -183,6 +189,84 @@ export async function analyze(input: unknown, cutoff?: string) {
     function json(o: any, path: string) {
       if (!o || typeof o !== "object" || Array.isArray(o)) return;
       const meta = o.metadata;
+      if (o.incidentSource === "github") {
+        if (
+          ![o.files, o.sql, o.join, o.filter].every(
+            (n) => Number.isSafeInteger(n) && n >= 0 && n <= 300,
+          ) ||
+          !/^[a-f0-9]{40}$/.test(o.sha)
+        )
+          throw Error();
+        const ref = mark(
+          "GitHub",
+          "Commit " +
+            o.sha.slice(0, 12) +
+            " · " +
+            o.files +
+            " changed files · " +
+            o.sql +
+            " SQL · " +
+            o.join +
+            " join edits · " +
+            o.filter +
+            " filter edits",
+          path,
+        );
+        if (o.join)
+          vote(
+            "change",
+            ref,
+            43,
+            "A GitHub SQL patch removes LEFT JOIN and adds INNER JOIN. Match the deployed version and measure unmatched rows.",
+          );
+        if (o.filter)
+          vote(
+            "filter",
+            ref,
+            36,
+            "The GitHub SQL patch edits a WHERE predicate. Compare both windows before attributing the discrepancy.",
+          );
+        return;
+      }
+      if (o.incidentSource === "dbt") {
+        if (
+          ![o.count, o.failed].every(
+            (n) => Number.isSafeInteger(n) && n >= 0 && n <= 3600,
+          )
+        )
+          throw Error();
+        mark(
+          "dbt artifacts",
+          o.count +
+            " results · " +
+            o.failed +
+            " failed" +
+            (typeof o.commit === "string" && /^[a-f0-9]{40}$/.test(o.commit)
+              ? " · commit " + o.commit.slice(0, 12)
+              : ""),
+          path,
+        );
+        return;
+      }
+      if (o.incidentSource === "collection") {
+        mark("Collection", "Source scope or coverage needs review", path);
+        warn(
+          "Check source coverage, environment, commit and run alignment before attributing a cause.",
+        );
+        if (
+          o.warnings?.some(
+            (x: unknown) =>
+              typeof x === "string" &&
+              x.startsWith("GitHub and dbt Cloud commit SHAs differ"),
+          )
+        ) {
+          conflict = true;
+          warn(
+            "GitHub and dbt Cloud commit SHAs differ. Deployment attribution withheld.",
+          );
+        }
+        return;
+      }
       if (meta?.invocation_id) inv.add(String(meta.invocation_id));
       if (o.nodes && meta?.dbt_schema_version) {
         if (!meta.dbt_schema_version.endsWith("/manifest/v12.json"))
@@ -219,6 +303,14 @@ export async function analyze(input: unknown, cutoff?: string) {
           );
           if (failed) {
             detect(String(r.message), ref, 75);
+            const code = patterns.find(([k]) => k === r.diagnostic)?.[0];
+            if (code)
+              vote(
+                code,
+                ref,
+                75,
+                "The dbt failure message matched this diagnostic. Review the selected run locally.",
+              );
             vote(
               /^test\./.test(r.unique_id)
                 ? "test"
@@ -264,9 +356,13 @@ export async function analyze(input: unknown, cutoff?: string) {
           o.map_index ?? -1,
         ]);
         if (!tries.has(k)) tries.set(k, []);
-        tries
-          .get(k)!
-          .push({ state, attempt, ref, message: String(o.error ?? o.message) });
+        tries.get(k)!.push({
+          state,
+          attempt,
+          ref,
+          message: String(o.error ?? o.message),
+          diagnostic: patterns.find(([code]) => code === o.diagnostic)?.[0],
+        });
       } else if (o.queryId || o.query_id) {
         const failed = !!(
             o.failureInfo ||
@@ -573,6 +669,15 @@ export async function analyze(input: unknown, cutoff?: string) {
     }
     if (end[0].state === "failed")
       for (const e of end)
+        if (e.diagnostic)
+          vote(
+            e.diagnostic,
+            e.ref,
+            65,
+            "The last failed Airflow attempt has this diagnostic. Confirm it against the full task log.",
+          );
+    if (end[0].state === "failed")
+      for (const e of end)
         for (const [code, rx] of patterns)
           if (rx.test(e.message.slice(0, 3000))) {
             vote(
@@ -797,7 +902,7 @@ export async function analyze(input: unknown, cutoff?: string) {
   trace = complete && !p?.group;
   return {
     version: 1,
-    parser: "1.0.0",
+    parser: "1.1.0",
     hashes,
     inputs: files.length,
     skipped: files.length - recognized.size,

@@ -22,3 +22,9 @@ Before promotion verify the isolated site and both path variants, review the sta
 ## Walkthrough draft
 
 Show the symptom for five seconds. Open **Prove it** and reconcile the two amounts. Change the experiment to **Duplicate key** and compare rows with unique IDs. Choose **No deploy link** to demonstrate uncertainty. Finish on **Recovery**, download checks and show a saved Markdown handoff. Use invented data only.
+
+## v1.1 live collection
+
+Live adapters are shared by the local Node process and the public client where supported. The public connect policy permits only GitHub's repository API. Offline analysis makes no provider requests. The local client uses a separate same-origin policy. Its UI is embedded in the CLI and skill releases. It sends validated selectors to a loopback-only process. No hosted credential store, scheduled job, database or additional Vercel route was introduced.
+
+Roll back a v1.1 regression by restoring the previous verified v1.0.0 deployment of the investigator subproject. Leave the existing parent rewrite and other site routes in place. The original tagged CLI and offline releases remain available.

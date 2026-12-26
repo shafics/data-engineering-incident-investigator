@@ -1,3 +1,4 @@
+import { gzipSync } from "node:zlib";
 import { build } from "esbuild";
 import fs from "node:fs";
 import { zipSync } from "fflate";
@@ -19,6 +20,20 @@ for (const file of ["worker", "app", "cli"]) {
   await build({
     entryPoints: ["src/" + file + (file === "app" ? ".tsx" : ".ts")],
     define: {
+      LOCAL_ASSETS: cli
+        ? JSON.stringify(
+            gzipSync(
+              JSON.stringify(
+                Object.fromEntries(
+                  ["index.html", "app.css", "app.js", "worker.js"].map((n) => [
+                    n,
+                    read(n === "index.html" ? n : "dist/" + n, "utf8"),
+                  ]),
+                ),
+              ),
+            ).toString("base64"),
+          )
+        : '""',
       BUNDLED_ENGINE:
         file === "app" ? JSON.stringify(read("dist/worker.js", "utf8")) : '""',
     },
@@ -58,6 +73,7 @@ const zip = (data) =>
 const common = {
   LICENSE: read("LICENSE"),
   "notices.txt": read("dist/notices.txt"),
+  "references/integrations.md": read("docs/integrations.md"),
   "references/adapters.md": read("docs/adapters.md"),
   "references/case.json": read("dist/example.json"),
   "references/schema.json": read("dist/schema.json"),
@@ -86,12 +102,12 @@ write(
     "package.json": Buffer.from(
       JSON.stringify({
         name: "depthfirst-incident-local",
-        version: "1.0.0",
+        version: "1.1.0",
         bin: { incident: "incident.cjs" },
       }),
     ),
     "START.txt": Buffer.from(
-      "Use Node 24. Run node incident.cjs demo. To use the incident command install this folder with npm install -g . --offline or npm link on a machine you manage. See references/adapters.md.",
+      "Use Node 24. Run node incident.cjs serve for the private live connectors or node incident.cjs demo for the offline example. To use the incident command install this folder with npm install -g . --offline or npm link on a machine you manage. See references/adapters.md.",
     ),
   }),
 );

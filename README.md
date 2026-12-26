@@ -2,9 +2,21 @@
 
 **Every job passed. Why is revenue down 18%?** Replay the calculation, check which rows changed and show what evidence would disprove the explanation.
 
-[Investigate the example](https://depthfirst.dev/skills/incidents#demo) · [Open your files](https://depthfirst.dev/skills/incidents) · [Offline app, CLI and agent skill](https://github.com/shafics/data-engineering-incident-investigator/releases/tag/v1.0.0)
+[Connect live sources](https://depthfirst.dev/skills/incidents#connect) · [Investigate the example](https://depthfirst.dev/skills/incidents#demo) · [Open your files](https://depthfirst.dev/skills/incidents) · [Offline app, CLI and agent skill](https://github.com/shafics/data-engineering-incident-investigator/releases/tag/v1.1.0)
 
 ![The example shows how two missing matches account for a $180,000 reporting discrepancy](docs/preview.png)
+
+### New in v1.1 · collect evidence on demand
+
+Open **Connect live sources** and fetch the example GitHub commit without signing in. Select an approved dbt Core target directory on supported browsers. For private GitHub, dbt Cloud or Airflow, use the local app. Extract the CLI ZIP, [configure only the sources you need](docs/integrations.md), then run the following inside the extracted directory with Node 24.
+
+```sh
+node incident.cjs serve
+```
+
+Open the private URL printed in your terminal, choose a run and click **Fetch and investigate**. Refresh after a fix. A mismatched commit or incomplete logs will be flagged. The connectors only issue reads. They never run a job or write to the connected services. Keep the terminal link private.
+
+For a non-interactive public GitHub example, run `node incident.cjs live --github shafics/data-engineering-incident-investigator --ref v1.0.0`. Add `--dbt-core` for a local target, or `--dbt-run 12345` for an approved Cloud run. Use `--dag sales --run RUN_ID` for Airflow with optional `--logs`.
 
 ### Try it in one minute
 
@@ -17,7 +29,7 @@
 
 Only use exports you are authorized to process. Select **Open my files** for artifact analysis, or paste one redacted error. For a numerical replay, choose two UTF-8 CSVs together, map the fact and lookup columns, set the units, filters and grain, confirm the mapping and run. Input measures are whole units or integer USD cents. [Edit this synthetic case](examples/example.json) for an exact example of a linked deployment, prior SQL and observed dashboard value.
 
-The core workflow is free. No account, model call, API key, warehouse connection or telemetry is required. Browser analysis runs in memory. Prefer the verified offline package for internal evidence. Hosting, browser extensions, clipboard, screenshots and saved files have separate risks. **Do not paste company evidence into a hosted chat or a public issue.** Read [privacy](PRIVACY.md).
+The demo and file workflows are free and require no account, API key or warehouse connection. Optional live connections use your existing provider access and limits. Browser analysis runs in memory. Prefer the verified offline package for internal evidence. Hosting, browser extensions, clipboard, screenshots and saved files have separate risks. **Do not paste company evidence into a hosted chat or a public issue.** Read [privacy](PRIVACY.md).
 
 ### Run locally
 
@@ -46,7 +58,8 @@ To register the optional `incident` command in a user-managed Node prefix run `n
 
 | Evidence | What the investigation uses |
 |---|---|
-| dbt, Airflow | Manifest dependencies, results and tests, exported attempts and selected log patterns |
+| GitHub | One commit by ref, changed SQL, join and filter edits, optional comparison to the dbt Cloud commit SHA |
+| dbt, Airflow | Core and Cloud artifacts, tests, DAG run tasks, optional failed attempt diagnostics |
 | Trino, Presto, Spark | Error codes, memory, stage and task summaries, outliers, spill and failed attempts |
 | Lightdash subset, OpenLineage | Chart references, observed values and declared or observed edges |
 | CSV, SQL, diffs, measurements | Mapped joins, predicates, exact totals, counts, missing keys, duplicates and residuals |

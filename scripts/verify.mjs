@@ -87,6 +87,19 @@ for (let v = 0; v < 8; v++) {
     ][v],
   );
 }
+for (const file of ["manifest.json", "run_results.json"]) {
+  const f = sample().files.find((x) => x.name === file);
+  fs.writeFileSync(path.join(root, file), f.text);
+}
+for (const target of [cli, skill]) {
+  const result = spawnSync(process.execPath, [target, "live", "--dbt-core"], {
+    cwd: root,
+    env: { ...process.env, DBT_TARGET_DIR: root },
+    encoding: "utf8",
+  });
+  assert.equal(result.status, 0);
+  assert.equal(JSON.parse(result.stdout).sources[0].source, "dbt Core");
+}
 run(cli, "demo --case green-revenue --out ./demo");
 run(cli, "analyze --case ./demo/case.json --format json --out report.json");
 run(cli, "explain --report report.json --format md --out handoff.md");

@@ -30,6 +30,7 @@ import { table, type Plan, type Pack, amount, percent } from "./replay.ts";
 import { sanitized, importCase } from "./share.ts";
 import "@fontsource-variable/dm-sans";
 import "@fontsource-variable/manrope";
+import { Connections, local, downloadBase } from "./connect.tsx";
 import "./style.css";
 declare const BUNDLED_ENGINE: string;
 const workerPath = URL.createObjectURL(
@@ -37,7 +38,7 @@ const workerPath = URL.createObjectURL(
 );
 const repo =
     "https://github.com/shafics/data-engineering-incident-investigator",
-  base = "/skills/incidents/";
+  base = downloadBase;
 const money = (s: string | undefined | null, r: Report) =>
   amount(s, r.proof?.unit);
 const btnNames = ["Finding", "Evidence", "Impact", "Recovery", "Handoff"];
@@ -53,11 +54,13 @@ function save(name: string, data: unknown) {
   setTimeout(() => URL.revokeObjectURL(a.href), 10000);
 }
 function Landing({
+  connect,
   demo,
   open,
   paste,
   practice,
 }: {
+  connect: () => void;
   demo: () => void;
   open: () => void;
   paste: () => void;
@@ -140,10 +143,21 @@ function Landing({
           </div>
         </article>
       </section>
+      <section className="connect-banner spread">
+        <div>
+          <div className="label">New in v1.1 · Read only</div>
+          <b>GitHub, dbt and Airflow</b>
+          <div>Collect fresh evidence and refresh it after a fix.</div>
+        </div>
+        <button className="primary" onClick={connect}>
+          <GitBranch />
+          Connect live sources
+        </button>
+      </section>
       <section className="row privacy">
         <ShieldCheck />
         <b>Runs in this browser</b>
-        <span>No account, warehouse access or API key needed.</span>
+        <span>Demo and file analysis need no account or API key.</span>
         <a href={repo + "/releases/latest"}>
           Offline download <ArrowUpRight />
         </a>
@@ -780,22 +794,29 @@ function Desk({
           </button>
         </section>
       )}
-      {times.length > 0 && (
-        <label className="time">
-          Evidence available by
-          <select value={time} onChange={(e) => run(c, e.target.value)}>
-            <option value="">All evidence</option>
-            {times.map((t) => (
-              <option key={t} value={t}>
-                {new Date(t)
-                  .toISOString()
-                  .replace(".000Z", " UTC")
-                  .replace("T", " ")}
-              </option>
-            ))}
-          </select>
-        </label>
-      )}
+      {times.length > 0 &&
+        !c.files.some((f) =>
+          [
+            "github-commit.json",
+            "dbt-source.json",
+            "airflow-tasks.json",
+          ].includes(f.name),
+        ) && (
+          <label className="time">
+            Evidence available by
+            <select value={time} onChange={(e) => run(c, e.target.value)}>
+              <option value="">All evidence</option>
+              {times.map((t) => (
+                <option key={t} value={t}>
+                  {new Date(t)
+                    .toISOString()
+                    .replace(".000Z", " UTC")
+                    .replace("T", " ")}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
       {demo && variant !== 0 && (
         <p className="warn">
           Simulation · The source report stays fixed while the replay changes.
@@ -1102,6 +1123,7 @@ function Desk({
 }
 
 function App() {
+  const [connected, C] = use(false);
   const [mode, M] = use("home"),
     [dark, D] = use(false),
     [state, S] = use<{ pack: Pack; report: Report } | null>(null),
@@ -1119,6 +1141,7 @@ function App() {
     clearTimeout(timer.current);
   }
   function reset() {
+    C(false);
     stop();
     S(null);
     V(false);
@@ -1190,6 +1213,10 @@ function App() {
   }
   useEffect(() => {
     if (location.hash === "#demo") select();
+    if (location.hash === "#connect") {
+      C(true);
+      M("live");
+    }
     return stop;
   }, []);
   useEffect(() => {
@@ -1257,8 +1284,28 @@ function App() {
             smaller set of distinct files. No partial finding was retained.
           </div>
         )}
-        {mode === "home" && (
+        {connected && (
+          <Connections
+            mode={mode}
+            run={(pack) => {
+              V(false);
+              start({ pack });
+            }}
+            edit={() => {
+              S(null);
+              M("live");
+              window.scrollTo(0, 0);
+            }}
+          />
+        )}
+        {mode === "home" && !connected && (
           <Landing
+            connect={() => {
+              C(true);
+              M("live");
+              history.replaceState(null, "", location.pathname + "#connect");
+              window.scrollTo(0, 0);
+            }}
             demo={() => select()}
             open={() => M("files")}
             paste={() => M("paste")}
@@ -1342,7 +1389,7 @@ function App() {
           />
         )}
         <footer className="spread">
-          <span>DepthFirst · v1.0.0</span>
+          <span>DepthFirst · v1.1.0</span>
           <a href={base + "incident-skill.zip"}>Agent skill</a>
           <a href={base + "incident-cli.zip"}>Local CLI</a>
           <a href={base + "example.json"} download>

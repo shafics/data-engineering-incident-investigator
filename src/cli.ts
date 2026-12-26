@@ -1,3 +1,6 @@
+import { serve } from "./bridge.ts";
+import { collect } from "./providers.ts";
+import { LiveError } from "./live.ts";
 import fs from "node:fs";
 import path from "node:path";
 import { isDeepStrictEqual } from "node:util";
@@ -8,7 +11,7 @@ const [cmd, ...args] = process.argv.slice(2);
 const option = (k: string) =>
   args.includes("--" + k) ? args[args.indexOf("--" + k) + 1] : undefined;
 const usage =
-  "incident demo --case green-revenue --out ./demo\nincident analyze --case case.json [--format json|md] [--out report.json]\nincident explain --report report.json --format md [--out handoff.md]\nincident verify --case case.json --report report.json\nincident verify --case case.json --checks invariant.json\nincident redact --case case.json --preview [--out replay.json]";
+  "incident serve\nincident live [--github OWNER/REPO --ref SHA_OR_BRANCH --private] [--dbt-core | --dbt-run ID] [--dag ID --run ID --logs] [--out case.json]\nincident demo --case green-revenue --out ./demo\nincident analyze --case case.json [--format json|md] [--out report.json]\nincident explain --report report.json --format md [--out handoff.md]\nincident verify --case case.json --report report.json\nincident verify --case case.json --checks invariant.json\nincident redact --case case.json --preview [--out replay.json]";
 function safePath(file: string) {
   if (
     !file ||
@@ -70,6 +73,61 @@ function output(data: unknown, file = option("out")) {
 }
 async function main() {
   switch (cmd) {
+    case "serve":
+      if (args.length) throw Error();
+      serve();
+      break;
+    case "live": {
+      const flags = ["--private", "--logs", "--dbt-core"];
+      const values = [
+        "--github",
+        "--ref",
+        "--dbt-run",
+        "--dag",
+        "--run",
+        "--out",
+      ];
+      const used = new Set<string>();
+      for (let i = 0; i < args.length; i++) {
+        const k = args[i];
+        if (used.has(k)) throw Error();
+        used.add(k);
+        if (flags.includes(k)) continue;
+        if (!values.includes(k) || !args[++i] || args[i].startsWith("--"))
+          throw Error();
+      }
+      if (
+        (used.has("--dbt-core") && option("dbt-run")) ||
+        (!option("github") && (option("ref") || used.has("--private"))) ||
+        (!option("dag") && (option("run") || used.has("--logs")))
+      )
+        throw Error();
+      const b = await collect({
+        github: option("github")
+          ? {
+              repo: option("github"),
+              ref: option("ref"),
+              private: used.has("--private"),
+            }
+          : undefined,
+        dbt: used.has("--dbt-core")
+          ? { mode: "core" }
+          : option("dbt-run")
+            ? { mode: "cloud", run: option("dbt-run") }
+            : undefined,
+        airflow: option("dag")
+          ? { dag: option("dag"), run: option("run"), logs: used.has("--logs") }
+          : undefined,
+      });
+      if (option("out")) output(b.pack);
+      else
+        output({
+          sources: b.items,
+          warnings: b.warnings,
+          report: await analyze(b.pack),
+        });
+      break;
+    }
     case "demo": {
       if (option("case") && option("case") !== "green-revenue") throw Error();
       if (option("out")) {
@@ -151,7 +209,12 @@ async function main() {
       throw Error();
   }
 }
-main().catch(() => {
+main().catch((e) => {
+  if (e instanceof LiveError) {
+    console.error(e.message);
+    process.exitCode = 2;
+    return;
+  }
   console.error(
     "Check input format, evidence, limits and output path. No overwrites. Use incident --help.",
   );

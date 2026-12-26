@@ -19,7 +19,7 @@ jobs:
       - run: npm run test:e2e
   release:
     needs: check
-    if: github.event_name == 'push' && github.repository == 'shafics/data-engineering-incident-investigator' && github.ref == 'refs/heads/main' && github.event.head_commit.message == 'Release Incident Investigator v1.0.0'
+    if: github.event_name == 'push' && github.repository == 'shafics/data-engineering-incident-investigator' && github.ref == 'refs/heads/main' && github.event.head_commit.message == 'Release Incident Investigator v1.1.0'
     permissions:
       contents: write
     runs-on: ubuntu-24.04
@@ -35,4 +35,4 @@ jobs:
       - name: Publish the tested commit and files
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create v1.0.0 release/* --target "$GITHUB_SHA" --title "Incident Investigator v1.0.0" --notes-file CHANGELOG.md
+        run: gh release create v1.1.0 release/* --target "$GITHUB_SHA" --title "Incident Investigator v1.1.0" --notes-file CHANGELOG.md
